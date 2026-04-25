@@ -21,6 +21,8 @@ import type {
   BacktestResponse,
   HealthStatus,
   PopularTickersResponse,
+  PortfolioBacktestRequest,
+  PortfolioBacktestResponse,
   SearchTickersParams,
   TickerSearchResponse,
 } from "./api.schemas";
@@ -363,4 +365,91 @@ export const useRunBacktest = <
   TContext
 > => {
   return useMutation(getRunBacktestMutationOptions(options));
+};
+
+/**
+ * @summary Run a comparative backtest across multiple weighted portfolios
+ */
+export const getRunPortfolioBacktestUrl = () => {
+  return `/api/backtest/portfolios`;
+};
+
+export const runPortfolioBacktest = async (
+  portfolioBacktestRequest: PortfolioBacktestRequest,
+  options?: RequestInit,
+): Promise<PortfolioBacktestResponse> => {
+  return customFetch<PortfolioBacktestResponse>(getRunPortfolioBacktestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(portfolioBacktestRequest),
+  });
+};
+
+export const getRunPortfolioBacktestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runPortfolioBacktest>>,
+    TError,
+    { data: BodyType<PortfolioBacktestRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runPortfolioBacktest>>,
+  TError,
+  { data: BodyType<PortfolioBacktestRequest> },
+  TContext
+> => {
+  const mutationKey = ["runPortfolioBacktest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runPortfolioBacktest>>,
+    { data: BodyType<PortfolioBacktestRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return runPortfolioBacktest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RunPortfolioBacktestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runPortfolioBacktest>>
+>;
+export type RunPortfolioBacktestMutationBody =
+  BodyType<PortfolioBacktestRequest>;
+export type RunPortfolioBacktestMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Run a comparative backtest across multiple weighted portfolios
+ */
+export const useRunPortfolioBacktest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runPortfolioBacktest>>,
+    TError,
+    { data: BodyType<PortfolioBacktestRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof runPortfolioBacktest>>,
+  TError,
+  { data: BodyType<PortfolioBacktestRequest> },
+  TContext
+> => {
+  return useMutation(getRunPortfolioBacktestMutationOptions(options));
 };

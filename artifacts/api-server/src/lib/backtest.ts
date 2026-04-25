@@ -444,6 +444,231 @@ export async function runBacktest(args: RunBacktestArgs): Promise<BacktestRun> {
   };
 }
 
+export type Rebalance = "none" | "monthly" | "quarterly" | "yearly";
+
+export interface PortfolioAllocation {
+  symbol: string;
+  weight: number;
+}
+
+export interface PortfolioInput {
+  id: string;
+  name: string;
+  allocations: PortfolioAllocation[];
+}
+
+export interface PortfolioBacktestResult {
+  id: string;
+  name: string;
+  currency: string;
+  allocations: PortfolioAllocation[];
+  series: EquityPoint[];
+  monthlyReturns: MonthlyReturn[];
+  yearlyReturns: YearlyReturn[];
+  stats: BacktestStats;
+}
+
+export interface RunPortfolioBacktestArgs {
+  portfolios: PortfolioInput[];
+  startDate: string;
+  endDate: string;
+  initialAmount: number;
+  frequency?: Frequency;
+  rebalance?: Rebalance;
+}
+
+export interface PortfolioBacktestRun {
+  results: PortfolioBacktestResult[];
+  correlations: CorrelationCell[];
+  bestPerformer: string;
+  worstPerformer: string;
+  commonStartDate: string;
+  commonEndDate: string;
+}
+
+function rebalanceKey(date: string, mode: Rebalance): string {
+  switch (mode) {
+    case "monthly":
+      return date.slice(0, 7);
+    case "quarterly": {
+      const month = Number(date.slice(5, 7));
+      return `${date.slice(0, 4)}-Q${Math.ceil(month / 3)}`;
+    }
+    case "yearly":
+      return date.slice(0, 4);
+    default:
+      return "";
+  }
+}
+
+export async function runPortfolioBacktest(
+  args: RunPortfolioBacktestArgs,
+): Promise<PortfolioBacktestRun> {
+  const { portfolios, startDate, endDate, initialAmount } = args;
+  const frequency: Frequency = args.frequency ?? "daily";
+  const rebalance: Rebalance = args.rebalance ?? "none";
+
+  if (portfolios.length === 0) {
+    throw new Error("At least one portfolio is required");
+  }
+  if (new Date(startDate) >= new Date(endDate)) {
+    throw new Error("startDate must be before endDate");
+  }
+
+  const normalized: PortfolioInput[] = portfolios.map((p) => {
+    if (!p.allocations || p.allocations.length === 0) {
+      throw new Error(`Portfolio "${p.name}" has no allocations`);
+    }
+    const totalWeight = p.allocations.reduce((acc, a) => acc + a.weight, 0);
+    if (totalWeight <= 0) {
+      throw new Error(`Portfolio "${p.name}" has total weight <= 0`);
+    }
+    return {
+      ...p,
+      allocations: p.allocations.map((a) => ({
+        symbol: a.symbol.trim().toUpperCase(),
+        weight: a.weight / totalWeight,
+      })),
+    };
+  });
+
+  const uniqueTickers = Array.from(
+    new Set(normalized.flatMap((p) => p.allocations.map((a) => a.symbol))),
+  );
+  if (uniqueTickers.length === 0) {
+    throw new Error("No tickers found across portfolios");
+  }
+
+  const seriesList = await Promise.all(
+    uniqueTickers.map((t) => fetchPriceSeries(t, startDate, endDate)),
+  );
+  const seriesBySymbol = new Map<string, PriceSeries>();
+  for (const s of seriesList) seriesBySymbol.set(s.symbol, s);
+
+  const commonDates = intersectDates(seriesList);
+  if (commonDates.length < 2) {
+    throw new Error(
+      "No overlapping trading days for the chosen portfolios in the chosen date range",
+    );
+  }
+
+  const sampledDates = sampleDates(commonDates, frequency);
+
+  const priceLookups = new Map<string, Map<string, number>>();
+  for (const s of seriesList) {
+    priceLookups.set(s.symbol, new Map(s.points.map((p) => [p.date, p.price])));
+  }
+
+  const dailyReturnsByPortfolio = new Map<string, number[]>();
+
+  const results: PortfolioBacktestResult[] = normalized.map((portfolio) => {
+    const symbols = portfolio.allocations.map((a) => a.symbol);
+    const weights = portfolio.allocations.map((a) => a.weight);
+
+    const startPrices = symbols.map(
+      (sym) => priceLookups.get(sym)!.get(commonDates[0]!)!,
+    );
+
+    let shares = symbols.map(
+      (_sym, i) => (initialAmount * weights[i]!) / startPrices[i]!,
+    );
+
+    let lastRebalanceKey =
+      rebalance === "none" ? "" : rebalanceKey(commonDates[0]!, rebalance);
+
+    const valueByDate = new Map<string, number>();
+    for (const date of commonDates) {
+      if (rebalance !== "none") {
+        const key = rebalanceKey(date, rebalance);
+        if (key !== lastRebalanceKey) {
+          const currentValue = symbols.reduce(
+            (acc, sym, i) =>
+              acc + shares[i]! * priceLookups.get(sym)!.get(date)!,
+            0,
+          );
+          shares = symbols.map(
+            (sym, i) =>
+              (currentValue * weights[i]!) / priceLookups.get(sym)!.get(date)!,
+          );
+          lastRebalanceKey = key;
+        }
+      }
+
+      const value = symbols.reduce(
+        (acc, sym, i) => acc + shares[i]! * priceLookups.get(sym)!.get(date)!,
+        0,
+      );
+      valueByDate.set(date, value);
+    }
+
+    const dailyReturns: number[] = [];
+    for (let i = 1; i < commonDates.length; i++) {
+      const prev = valueByDate.get(commonDates[i - 1]!)!;
+      const cur = valueByDate.get(commonDates[i]!)!;
+      if (prev > 0) dailyReturns.push(cur / prev - 1);
+    }
+    dailyReturnsByPortfolio.set(portfolio.id, dailyReturns);
+
+    let peak = initialAmount;
+    const series: EquityPoint[] = [];
+    for (const date of sampledDates) {
+      const value = valueByDate.get(date);
+      if (value == null) continue;
+      if (value > peak) peak = value;
+      const drawdown = peak > 0 ? value / peak - 1 : 0;
+      series.push({ date, value, price: value, drawdown });
+    }
+
+    const stats = computeStats(
+      portfolio.id,
+      series,
+      initialAmount,
+      initialAmount,
+      series[series.length - 1]!.value,
+    );
+    const monthlyReturns = computeMonthlyReturns(series);
+    const yearlyReturns = computeYearlyReturns(series);
+
+    return {
+      id: portfolio.id,
+      name: portfolio.name,
+      currency: seriesBySymbol.get(symbols[0]!)?.currency ?? "USD",
+      allocations: portfolio.allocations,
+      series,
+      monthlyReturns,
+      yearlyReturns,
+      stats,
+    };
+  });
+
+  const correlations: CorrelationCell[] = [];
+  for (let i = 0; i < normalized.length; i++) {
+    for (let j = 0; j < normalized.length; j++) {
+      const a = normalized[i]!.id;
+      const b = normalized[j]!.id;
+      const ra = dailyReturnsByPortfolio.get(a)!;
+      const rb = dailyReturnsByPortfolio.get(b)!;
+      correlations.push({ a, b, value: pearson(ra, rb) });
+    }
+  }
+
+  let best = results[0]!;
+  let worst = results[0]!;
+  for (const r of results) {
+    if (r.stats.totalReturn > best.stats.totalReturn) best = r;
+    if (r.stats.totalReturn < worst.stats.totalReturn) worst = r;
+  }
+
+  return {
+    results,
+    correlations,
+    bestPerformer: best.id,
+    worstPerformer: worst.id,
+    commonStartDate: commonDates[0]!,
+    commonEndDate: commonDates[commonDates.length - 1]!,
+  };
+}
+
 function pearson(a: number[], b: number[]): number {
   const n = Math.min(a.length, b.length);
   if (n === 0) return 0;

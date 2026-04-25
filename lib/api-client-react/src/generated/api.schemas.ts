@@ -126,6 +126,85 @@ export interface BacktestResponse {
   commonEndDate: string;
 }
 
+export interface Allocation {
+  /**
+   * @minLength 1
+   * @maxLength 16
+   */
+  symbol: string;
+  /**
+   * Decimal weight (0..1). Weights within a portfolio should sum to 1.
+   * @minimum 0
+   * @maximum 1
+   */
+  weight: number;
+}
+
+export interface PortfolioInput {
+  /** Stable client-side id for keying */
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  allocations: Allocation[];
+}
+
+/**
+ * How often to rebalance the portfolio back to target weights
+ */
+export type Rebalance = (typeof Rebalance)[keyof typeof Rebalance];
+
+export const Rebalance = {
+  none: "none",
+  monthly: "monthly",
+  quarterly: "quarterly",
+  yearly: "yearly",
+} as const;
+
+export interface PortfolioBacktestRequest {
+  /**
+   * @minItems 1
+   * @maxItems 4
+   */
+  portfolios: PortfolioInput[];
+  startDate: string;
+  endDate: string;
+  /**
+   * Initial capital invested in EACH portfolio
+   * @minimum 1
+   */
+  initialAmount: number;
+  frequency?: Frequency;
+  rebalance?: Rebalance;
+}
+
+export interface PortfolioBacktestResult {
+  id: string;
+  name: string;
+  currency: string;
+  allocations: Allocation[];
+  series: EquityPoint[];
+  monthlyReturns: MonthlyReturn[];
+  yearlyReturns: YearlyReturn[];
+  stats: BacktestStats;
+}
+
+export interface PortfolioBacktestResponse {
+  request: PortfolioBacktestRequest;
+  results: PortfolioBacktestResult[];
+  correlations: CorrelationCell[];
+  bestPerformer: string;
+  worstPerformer: string;
+  commonStartDate: string;
+  commonEndDate: string;
+}
+
 export type SearchTickersParams = {
   /**
    * @minLength 1

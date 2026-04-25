@@ -78,6 +78,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BacktestResponse"
+  /backtest/portfolios:
+    post:
+      operationId: runPortfolioBacktest
+      tags: [backtest]
+      summary: Run a comparative backtest across multiple weighted portfolios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioBacktestRequest"
+      responses:
+        "200":
+          description: Portfolio backtest results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioBacktestResponse"
 components:
   schemas:
     HealthStatus:
@@ -314,6 +332,140 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TickerBacktestResult"
+        correlations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelationCell"
+        bestPerformer:
+          type: string
+        worstPerformer:
+          type: string
+        commonStartDate:
+          type: string
+          format: date
+        commonEndDate:
+          type: string
+          format: date
+      required:
+        - request
+        - results
+        - correlations
+        - bestPerformer
+        - worstPerformer
+        - commonStartDate
+        - commonEndDate
+    Allocation:
+      type: object
+      properties:
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 16
+        weight:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Decimal weight (0..1). Weights within a portfolio should sum to 1.
+      required:
+        - symbol
+        - weight
+    PortfolioInput:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Stable client-side id for keying
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        allocations:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/Allocation"
+      required:
+        - id
+        - name
+        - allocations
+    Rebalance:
+      type: string
+      enum: [none, monthly, quarterly, yearly]
+      description: How often to rebalance the portfolio back to target weights
+    PortfolioBacktestRequest:
+      type: object
+      properties:
+        portfolios:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/PortfolioInput"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        initialAmount:
+          type: number
+          minimum: 1
+          description: Initial capital invested in EACH portfolio
+        frequency:
+          $ref: "#/components/schemas/Frequency"
+        rebalance:
+          $ref: "#/components/schemas/Rebalance"
+      required:
+        - portfolios
+        - startDate
+        - endDate
+        - initialAmount
+    PortfolioBacktestResult:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        allocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Allocation"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/EquityPoint"
+        monthlyReturns:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyReturn"
+        yearlyReturns:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearlyReturn"
+        stats:
+          $ref: "#/components/schemas/BacktestStats"
+      required:
+        - id
+        - name
+        - currency
+        - allocations
+        - series
+        - monthlyReturns
+        - yearlyReturns
+        - stats
+    PortfolioBacktestResponse:
+      type: object
+      properties:
+        request:
+          $ref: "#/components/schemas/PortfolioBacktestRequest"
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortfolioBacktestResult"
         correlations:
           type: array
           items:

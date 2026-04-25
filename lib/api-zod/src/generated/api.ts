@@ -166,3 +166,224 @@ export const RunBacktestResponse = zod.object({
   commonStartDate: zod.coerce.date(),
   commonEndDate: zod.coerce.date(),
 });
+
+/**
+ * @summary Run a comparative backtest across multiple weighted portfolios
+ */
+export const runPortfolioBacktestBodyPortfoliosItemNameMax = 64;
+
+export const runPortfolioBacktestBodyPortfoliosItemAllocationsItemSymbolMax = 16;
+
+export const runPortfolioBacktestBodyPortfoliosItemAllocationsItemWeightMin = 0;
+export const runPortfolioBacktestBodyPortfoliosItemAllocationsItemWeightMax = 1;
+
+export const runPortfolioBacktestBodyPortfoliosItemAllocationsMax = 12;
+
+export const runPortfolioBacktestBodyPortfoliosMax = 4;
+
+export const RunPortfolioBacktestBody = zod.object({
+  portfolios: zod
+    .array(
+      zod.object({
+        id: zod.string().describe("Stable client-side id for keying"),
+        name: zod
+          .string()
+          .min(1)
+          .max(runPortfolioBacktestBodyPortfoliosItemNameMax),
+        allocations: zod
+          .array(
+            zod.object({
+              symbol: zod
+                .string()
+                .min(1)
+                .max(
+                  runPortfolioBacktestBodyPortfoliosItemAllocationsItemSymbolMax,
+                ),
+              weight: zod
+                .number()
+                .min(
+                  runPortfolioBacktestBodyPortfoliosItemAllocationsItemWeightMin,
+                )
+                .max(
+                  runPortfolioBacktestBodyPortfoliosItemAllocationsItemWeightMax,
+                )
+                .describe(
+                  "Decimal weight (0..1). Weights within a portfolio should sum to 1.",
+                ),
+            }),
+          )
+          .min(1)
+          .max(runPortfolioBacktestBodyPortfoliosItemAllocationsMax),
+      }),
+    )
+    .min(1)
+    .max(runPortfolioBacktestBodyPortfoliosMax),
+  startDate: zod.coerce.date(),
+  endDate: zod.coerce.date(),
+  initialAmount: zod
+    .number()
+    .min(1)
+    .describe("Initial capital invested in EACH portfolio"),
+  frequency: zod.enum(["daily", "weekly", "monthly"]).optional(),
+  rebalance: zod
+    .enum(["none", "monthly", "quarterly", "yearly"])
+    .optional()
+    .describe("How often to rebalance the portfolio back to target weights"),
+});
+
+export const runPortfolioBacktestResponseRequestPortfoliosItemNameMax = 64;
+
+export const runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemSymbolMax = 16;
+
+export const runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemWeightMin = 0;
+export const runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemWeightMax = 1;
+
+export const runPortfolioBacktestResponseRequestPortfoliosItemAllocationsMax = 12;
+
+export const runPortfolioBacktestResponseRequestPortfoliosMax = 4;
+
+export const runPortfolioBacktestResponseResultsItemAllocationsItemSymbolMax = 16;
+
+export const runPortfolioBacktestResponseResultsItemAllocationsItemWeightMin = 0;
+export const runPortfolioBacktestResponseResultsItemAllocationsItemWeightMax = 1;
+
+export const RunPortfolioBacktestResponse = zod.object({
+  request: zod.object({
+    portfolios: zod
+      .array(
+        zod.object({
+          id: zod.string().describe("Stable client-side id for keying"),
+          name: zod
+            .string()
+            .min(1)
+            .max(runPortfolioBacktestResponseRequestPortfoliosItemNameMax),
+          allocations: zod
+            .array(
+              zod.object({
+                symbol: zod
+                  .string()
+                  .min(1)
+                  .max(
+                    runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemSymbolMax,
+                  ),
+                weight: zod
+                  .number()
+                  .min(
+                    runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemWeightMin,
+                  )
+                  .max(
+                    runPortfolioBacktestResponseRequestPortfoliosItemAllocationsItemWeightMax,
+                  )
+                  .describe(
+                    "Decimal weight (0..1). Weights within a portfolio should sum to 1.",
+                  ),
+              }),
+            )
+            .min(1)
+            .max(
+              runPortfolioBacktestResponseRequestPortfoliosItemAllocationsMax,
+            ),
+        }),
+      )
+      .min(1)
+      .max(runPortfolioBacktestResponseRequestPortfoliosMax),
+    startDate: zod.coerce.date(),
+    endDate: zod.coerce.date(),
+    initialAmount: zod
+      .number()
+      .min(1)
+      .describe("Initial capital invested in EACH portfolio"),
+    frequency: zod.enum(["daily", "weekly", "monthly"]).optional(),
+    rebalance: zod
+      .enum(["none", "monthly", "quarterly", "yearly"])
+      .optional()
+      .describe("How often to rebalance the portfolio back to target weights"),
+  }),
+  results: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string(),
+      currency: zod.string(),
+      allocations: zod.array(
+        zod.object({
+          symbol: zod
+            .string()
+            .min(1)
+            .max(
+              runPortfolioBacktestResponseResultsItemAllocationsItemSymbolMax,
+            ),
+          weight: zod
+            .number()
+            .min(
+              runPortfolioBacktestResponseResultsItemAllocationsItemWeightMin,
+            )
+            .max(
+              runPortfolioBacktestResponseResultsItemAllocationsItemWeightMax,
+            )
+            .describe(
+              "Decimal weight (0..1). Weights within a portfolio should sum to 1.",
+            ),
+        }),
+      ),
+      series: zod.array(
+        zod.object({
+          date: zod.coerce.date(),
+          value: zod.number(),
+          price: zod.number(),
+          drawdown: zod
+            .number()
+            .describe("Decimal drawdown from running peak (negative or zero)"),
+        }),
+      ),
+      monthlyReturns: zod.array(
+        zod.object({
+          period: zod.string().describe("YYYY-MM"),
+          return: zod.number().describe("Decimal monthly return"),
+        }),
+      ),
+      yearlyReturns: zod.array(
+        zod.object({
+          year: zod.number(),
+          return: zod.number(),
+        }),
+      ),
+      stats: zod.object({
+        startDate: zod.coerce.date(),
+        endDate: zod.coerce.date(),
+        startPrice: zod.number(),
+        endPrice: zod.number(),
+        startValue: zod.number(),
+        endValue: zod.number(),
+        totalReturn: zod
+          .number()
+          .describe("Decimal total return (e.g. 0.42 = +42%)"),
+        cagr: zod.number().describe("Compound annual growth rate (decimal)"),
+        volatility: zod
+          .number()
+          .describe("Annualized volatility of daily returns (decimal)"),
+        sharpeRatio: zod
+          .number()
+          .describe("Annualized Sharpe ratio assuming zero risk-free rate"),
+        maxDrawdown: zod
+          .number()
+          .describe("Largest peak-to-trough drawdown as a negative decimal"),
+        bestDay: zod.number(),
+        worstDay: zod.number(),
+        positiveDaysPct: zod
+          .number()
+          .describe("Fraction of trading days with positive return"),
+      }),
+    }),
+  ),
+  correlations: zod.array(
+    zod.object({
+      a: zod.string(),
+      b: zod.string(),
+      value: zod.number(),
+    }),
+  ),
+  bestPerformer: zod.string(),
+  worstPerformer: zod.string(),
+  commonStartDate: zod.coerce.date(),
+  commonEndDate: zod.coerce.date(),
+});

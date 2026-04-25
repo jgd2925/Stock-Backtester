@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./allocation";
 export * from "./backtestRequest";
 export * from "./backtestResponse";
 export * from "./backtestStats";
@@ -16,6 +17,11 @@ export * from "./healthStatus";
 export * from "./monthlyReturn";
 export * from "./popularTickerGroup";
 export * from "./popularTickersResponse";
+export * from "./portfolioBacktestRequest";
+export * from "./portfolioBacktestResponse";
+export * from "./portfolioBacktestResult";
+export * from "./portfolioInput";
+export * from "./rebalance";
 export * from "./searchTickersParams";
 export * from "./ticker";
 export * from "./tickerBacktestResult";
