@@ -26,7 +26,7 @@ interface PortfolioBuilderProps {
   portfolioColorIndexOffset?: number;
 }
 
-const DEFAULT_NEW_NAME = (n: number) => `Portfolio ${n}`;
+const DEFAULT_NEW_NAME = (n: number) => `포트폴리오 ${n}`;
 
 function makeId() {
   return `p_${Math.random().toString(36).slice(2, 10)}`;
@@ -158,7 +158,7 @@ export function PortfolioBuilder({
           onClick={addPortfolio}
         >
           <Plus className="h-4 w-4 mr-2" />
-          Add Portfolio ({portfolios.length}/{maxPortfolios})
+          포트폴리오 추가 ({portfolios.length}/{maxPortfolios})
         </Button>
       )}
     </div>
@@ -205,14 +205,14 @@ function PortfolioCard({
             value={portfolio.name}
             onChange={(e) => onRename(e.target.value)}
             className="font-semibold text-base h-9 border-0 px-1 focus-visible:ring-1 focus-visible:ring-ring bg-transparent shadow-none"
-            placeholder="Portfolio name"
+            placeholder="포트폴리오 이름"
           />
           <Button
             variant="ghost"
             size="icon"
             className="h-8 w-8 text-muted-foreground hover:text-destructive"
             onClick={onRemove}
-            aria-label="Remove portfolio"
+            aria-label="포트폴리오 삭제"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -221,7 +221,7 @@ function PortfolioCard({
       <CardContent className="pl-6 space-y-4">
         <div>
           <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-            Add ticker
+            종목 추가
           </Label>
           <div className="mt-2">
             <TickerSearch
@@ -236,7 +236,7 @@ function PortfolioCard({
         {!isEmpty && (
           <div className="space-y-2">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-              Weights
+              비중
             </Label>
             <div className="space-y-2">
               {portfolio.allocations.map((alloc) => (
@@ -275,7 +275,7 @@ function PortfolioCard({
 
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Total:</span>
+                <span className="text-muted-foreground">합계:</span>
                 <span
                   className={cn(
                     "font-semibold tabular-nums",
@@ -285,17 +285,17 @@ function PortfolioCard({
                   {totalPct.toFixed(2)}%
                 </span>
                 {!isExact && (
-                  <span title="Weights will be normalized to sum to 100% before backtesting">
+                  <span title="실행 시 합계가 100%가 되도록 비중이 자동 보정됩니다">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                   </span>
                 )}
               </div>
               <div className="flex gap-1">
                 <Button variant="ghost" size="sm" className="h-7 text-xs px-2" onClick={onEqualize}>
-                  Equal
+                  균등 분배
                 </Button>
                 <Button variant="ghost" size="sm" className="h-7 text-xs px-2" onClick={onNormalize}>
-                  Normalize
+                  100% 정규화
                 </Button>
               </div>
             </div>

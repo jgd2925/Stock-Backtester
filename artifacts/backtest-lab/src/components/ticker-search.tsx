@@ -95,7 +95,7 @@ export function TickerSearch({ selectedTickers, onAddTicker, onRemoveTicker, max
           </Badge>
         ))}
         {selectedTickers.length === 0 && (
-          <span className="text-sm text-muted-foreground py-1.5">No tickers added yet.</span>
+          <span className="text-sm text-muted-foreground py-1.5">아직 추가된 종목이 없습니다.</span>
         )}
       </div>
 
@@ -105,7 +105,7 @@ export function TickerSearch({ selectedTickers, onAddTicker, onRemoveTicker, max
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               ref={inputRef}
-              placeholder={canAdd ? "Search stocks, ETFs (e.g. AAPL, SPY)..." : `Max ${maxTickers} tickers reached`}
+              placeholder={canAdd ? "주식·ETF 검색 (예: AAPL, SPY, 005930.KS)" : `최대 ${maxTickers}개까지 추가할 수 있습니다`}
               className="pl-9 bg-background/50"
               value={query}
               onChange={(e) => {
@@ -134,7 +134,7 @@ export function TickerSearch({ selectedTickers, onAddTicker, onRemoveTicker, max
                   </div>
                 ) : searchData?.results && searchData.results.length > 0 ? (
                   <div className="space-y-1">
-                    <div className="text-xs font-medium text-muted-foreground px-2 py-1.5">Search Results</div>
+                    <div className="text-xs font-medium text-muted-foreground px-2 py-1.5">검색 결과</div>
                     {searchData.results.map((ticker) => {
                       const isSelected = selectedTickers.includes(ticker.symbol);
                       return (
@@ -161,8 +161,8 @@ export function TickerSearch({ selectedTickers, onAddTicker, onRemoveTicker, max
                   </div>
                 ) : (
                   <div className="py-6 text-center text-sm text-muted-foreground">
-                    No tickers found for "{debouncedQuery}".<br />
-                    <span className="text-xs mt-1 block">Press Enter to add anyway.</span>
+                    "{debouncedQuery}"에 대한 검색 결과가 없습니다.<br />
+                    <span className="text-xs mt-1 block">Enter 키를 누르면 그대로 추가합니다.</span>
                   </div>
                 )}
               </div>

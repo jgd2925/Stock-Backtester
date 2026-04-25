@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { format, subYears, startOfYear } from "date-fns";
+import { ko } from "date-fns/locale";
 import { CalendarIcon, Play, AlertCircle, BarChart3, LayoutGrid, Layers } from "lucide-react";
 import { useRunBacktest, useRunPortfolioBacktest } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
@@ -30,7 +31,7 @@ function makeId() {
 const SAMPLE_PORTFOLIOS: PortfolioDraft[] = [
   {
     id: makeId(),
-    name: "60/40 Stocks/Bonds",
+    name: "주식 60 / 채권 40",
     allocations: [
       { symbol: "SPY", weight: 0.6 },
       { symbol: "AGG", weight: 0.4 },
@@ -38,12 +39,12 @@ const SAMPLE_PORTFOLIOS: PortfolioDraft[] = [
   },
   {
     id: makeId(),
-    name: "All Stocks",
+    name: "100% 주식",
     allocations: [{ symbol: "SPY", weight: 1.0 }],
   },
   {
     id: makeId(),
-    name: "Three Fund",
+    name: "쓰리 펀드",
     allocations: [
       { symbol: "VTI", weight: 0.6 },
       { symbol: "VXUS", weight: 0.2 },
@@ -55,16 +56,16 @@ const SAMPLE_PORTFOLIOS: PortfolioDraft[] = [
 export default function Home() {
   const [mode, setMode] = useState<Mode>("tickers");
 
-  // Tickers mode state
+  // 종목 비교 모드
   const [tickers, setTickers] = useState<string[]>([]);
 
-  // Portfolios mode state
+  // 포트폴리오 비교 모드
   const [portfolios, setPortfolios] = useState<PortfolioDraft[]>([
-    { id: makeId(), name: "Portfolio 1", allocations: [] },
+    { id: makeId(), name: "포트폴리오 1", allocations: [] },
   ]);
   const [rebalance, setRebalance] = useState<Rebalance>("yearly");
 
-  // Shared
+  // 공통 설정
   const [startDate, setStartDate] = useState<Date>(subYears(new Date(), 1));
   const [endDate, setEndDate] = useState<Date>(new Date());
   const [initialAmount, setInitialAmount] = useState("10000");
@@ -93,7 +94,7 @@ export default function Home() {
       data: {
         portfolios: valid.map((p) => ({
           id: p.id,
-          name: p.name || "Untitled",
+          name: p.name || "이름 없음",
           allocations: p.allocations.map((a) => {
             const total = p.allocations.reduce((acc, x) => acc + (x.weight || 0), 0);
             return {
@@ -196,22 +197,22 @@ export default function Home() {
         <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
           <TabsList className="grid w-full max-w-md grid-cols-2">
             <TabsTrigger value="tickers" className="gap-2">
-              <LayoutGrid className="h-4 w-4" /> Compare Tickers
+              <LayoutGrid className="h-4 w-4" /> 종목 비교
             </TabsTrigger>
             <TabsTrigger value="portfolios" className="gap-2">
-              <Layers className="h-4 w-4" /> Compare Portfolios
+              <Layers className="h-4 w-4" /> 포트폴리오 비교
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="tickers" className="mt-6">
             <Card className="border-border/60 shadow-sm">
               <CardHeader className="pb-4">
-                <CardTitle>Backtest Configuration</CardTitle>
-                <CardDescription>Select up to 6 tickers and configure your backtest parameters.</CardDescription>
+                <CardTitle>백테스트 설정</CardTitle>
+                <CardDescription>최대 6개의 종목을 선택해서 비교 조건을 설정하세요.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-3">
-                  <Label>Assets to Compare</Label>
+                  <Label>비교할 자산</Label>
                   <TickerSearch
                     selectedTickers={tickers}
                     onAddTicker={(t) => setTickers((prev) => [...prev, t])}
@@ -229,7 +230,7 @@ export default function Home() {
                   frequency={frequency}
                   setFrequency={setFrequency}
                   applyPreset={applyPreset}
-                  amountLabel="Initial Amount (per asset)"
+                  amountLabel="초기 투자금 (자산별)"
                 />
                 <div className="flex justify-end">
                   <Button
@@ -240,11 +241,11 @@ export default function Home() {
                     {isPending ? (
                       <span className="flex items-center gap-2">
                         <span className="animate-spin h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
-                        Running...
+                        실행 중...
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Play className="h-4 w-4" /> Run Backtest
+                        <Play className="h-4 w-4" /> 백테스트 실행
                       </span>
                     )}
                   </Button>
@@ -256,9 +257,9 @@ export default function Home() {
           <TabsContent value="portfolios" className="mt-6">
             <Card className="border-border/60 shadow-sm">
               <CardHeader className="pb-4">
-                <CardTitle>Portfolio Configuration</CardTitle>
+                <CardTitle>포트폴리오 설정</CardTitle>
                 <CardDescription>
-                  Build up to 4 portfolios with weighted allocations. Each portfolio starts with the same initial amount.
+                  최대 4개의 포트폴리오를 비중과 함께 구성할 수 있습니다. 각 포트폴리오는 같은 초기 투자금으로 시작합니다.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -277,7 +278,7 @@ export default function Home() {
                   frequency={frequency}
                   setFrequency={setFrequency}
                   applyPreset={applyPreset}
-                  amountLabel="Initial Amount (per portfolio)"
+                  amountLabel="초기 투자금 (포트폴리오별)"
                   rebalance={rebalance}
                   setRebalance={setRebalance}
                 />
@@ -290,11 +291,11 @@ export default function Home() {
                     {isPending ? (
                       <span className="flex items-center gap-2">
                         <span className="animate-spin h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
-                        Running...
+                        실행 중...
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Play className="h-4 w-4" /> Run Portfolio Backtest
+                        <Play className="h-4 w-4" /> 포트폴리오 백테스트 실행
                       </span>
                     )}
                   </Button>
@@ -320,9 +321,9 @@ export default function Home() {
           {isError && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
+              <AlertTitle>오류</AlertTitle>
               <AlertDescription>
-                {errorMessage || "Failed to run backtest. Please try again."}
+                {errorMessage || "백테스트 실행에 실패했습니다. 다시 시도해 주세요."}
               </AlertDescription>
             </Alert>
           )}
@@ -332,15 +333,15 @@ export default function Home() {
               <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-6">
                 <BarChart3 className="h-8 w-8 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold mb-2">Ready to analyze</h3>
+              <h3 className="text-xl font-semibold mb-2">분석 준비 완료</h3>
               <p className="text-muted-foreground max-w-md mb-8">
                 {mode === "tickers"
-                  ? "Add some tickers above and configure your dates to see historical performance, drawdowns, and risk metrics."
-                  : "Build a few portfolios with weighted allocations to compare their long-term performance, drawdowns, and risk."}
+                  ? "위에 비교할 종목을 추가하고 기간을 설정하면 과거 성과·낙폭·리스크 지표를 확인할 수 있습니다."
+                  : "비중을 설정한 포트폴리오를 몇 개 만들어서 장기 성과·낙폭·리스크를 비교해 보세요."}
               </p>
               <Button onClick={handleSample} variant="outline" className="gap-2">
                 <Play className="h-4 w-4" />
-                {mode === "tickers" ? "Try a Sample Comparison" : "Load Sample Portfolios"}
+                {mode === "tickers" ? "샘플 비교 불러오기" : "샘플 포트폴리오 불러오기"}
               </Button>
             </div>
           )}
@@ -395,17 +396,23 @@ function SharedControls({
       )}
     >
       <div className="space-y-3">
-        <Label>Time Period</Label>
+        <Label>기간</Label>
         <div className="flex flex-wrap gap-2 mb-2">
-          {["1Y", "3Y", "5Y", "10Y", "YTD"].map((p) => (
+          {[
+            { key: "1Y", label: "1년" },
+            { key: "3Y", label: "3년" },
+            { key: "5Y", label: "5년" },
+            { key: "10Y", label: "10년" },
+            { key: "YTD", label: "올해" },
+          ].map((p) => (
             <Button
-              key={p}
+              key={p.key}
               variant="outline"
               size="sm"
               className="h-7 text-xs px-2"
-              onClick={() => applyPreset(p)}
+              onClick={() => applyPreset(p.key)}
             >
-              {p}
+              {p.label}
             </Button>
           ))}
         </div>
@@ -420,7 +427,7 @@ function SharedControls({
                 )}
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {startDate ? format(startDate, "MMM d, yyyy") : <span>Start</span>}
+                {startDate ? format(startDate, "yyyy.MM.dd", { locale: ko }) : <span>시작일</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
@@ -432,7 +439,7 @@ function SharedControls({
               />
             </PopoverContent>
           </Popover>
-          <span className="text-muted-foreground">to</span>
+          <span className="text-muted-foreground">~</span>
           <Popover>
             <PopoverTrigger asChild>
               <Button
@@ -443,7 +450,7 @@ function SharedControls({
                 )}
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {endDate ? format(endDate, "MMM d, yyyy") : <span>End</span>}
+                {endDate ? format(endDate, "yyyy.MM.dd", { locale: ko }) : <span>종료일</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
@@ -473,22 +480,22 @@ function SharedControls({
       </div>
 
       <div className="space-y-3">
-        <Label>Sampling Frequency</Label>
+        <Label>샘플링 주기</Label>
         <Select value={frequency} onValueChange={(val) => setFrequency(val as Frequency)}>
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="daily">Daily</SelectItem>
-            <SelectItem value="weekly">Weekly</SelectItem>
-            <SelectItem value="monthly">Monthly</SelectItem>
+            <SelectItem value="daily">일별</SelectItem>
+            <SelectItem value="weekly">주별</SelectItem>
+            <SelectItem value="monthly">월별</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {showRebalance && (
         <div className="space-y-3">
-          <Label>Rebalance</Label>
+          <Label>리밸런싱</Label>
           <Select
             value={rebalance ?? "none"}
             onValueChange={(val) => setRebalance!(val as Rebalance)}
@@ -497,10 +504,10 @@ function SharedControls({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">None (Buy &amp; Hold)</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-              <SelectItem value="quarterly">Quarterly</SelectItem>
-              <SelectItem value="yearly">Yearly</SelectItem>
+              <SelectItem value="none">없음 (매수 후 보유)</SelectItem>
+              <SelectItem value="monthly">매월</SelectItem>
+              <SelectItem value="quarterly">매분기</SelectItem>
+              <SelectItem value="yearly">매년</SelectItem>
             </SelectContent>
           </Select>
         </div>

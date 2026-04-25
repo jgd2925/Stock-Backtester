@@ -58,7 +58,27 @@ router.get("/tickers/popular", (_req, res) => {
   const data = GetPopularTickersResponse.parse({
     groups: [
       {
-        category: "Broad market ETFs",
+        category: "한국 대표 종목",
+        items: [
+          { symbol: "005930.KS", name: "삼성전자", type: "EQUITY" },
+          { symbol: "000660.KS", name: "SK하이닉스", type: "EQUITY" },
+          { symbol: "035420.KS", name: "NAVER", type: "EQUITY" },
+          { symbol: "035720.KS", name: "카카오", type: "EQUITY" },
+          { symbol: "207940.KS", name: "삼성바이오로직스", type: "EQUITY" },
+          { symbol: "005380.KS", name: "현대차", type: "EQUITY" },
+        ],
+      },
+      {
+        category: "한국 ETF",
+        items: [
+          { symbol: "069500.KS", name: "KODEX 200", type: "ETF" },
+          { symbol: "229200.KS", name: "KODEX 코스닥150", type: "ETF" },
+          { symbol: "133690.KS", name: "TIGER 미국나스닥100", type: "ETF" },
+          { symbol: "360750.KS", name: "TIGER 미국S&P500", type: "ETF" },
+        ],
+      },
+      {
+        category: "광역 시장 ETF",
         items: [
           { symbol: "SPY", name: "SPDR S&P 500 ETF Trust", type: "ETF" },
           { symbol: "VOO", name: "Vanguard S&P 500 ETF", type: "ETF" },
@@ -69,7 +89,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "International & emerging",
+        category: "해외·신흥국",
         items: [
           { symbol: "VXUS", name: "Vanguard Total International Stock ETF", type: "ETF" },
           { symbol: "EFA", name: "iShares MSCI EAFE ETF", type: "ETF" },
@@ -78,7 +98,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "Bonds & cash",
+        category: "채권·현금성",
         items: [
           { symbol: "AGG", name: "iShares Core US Aggregate Bond ETF", type: "ETF" },
           { symbol: "BND", name: "Vanguard Total Bond Market ETF", type: "ETF" },
@@ -87,7 +107,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "Commodities & alternatives",
+        category: "원자재·대체자산",
         items: [
           { symbol: "GLD", name: "SPDR Gold Shares", type: "ETF" },
           { symbol: "SLV", name: "iShares Silver Trust", type: "ETF" },
@@ -96,7 +116,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "Mega-cap tech",
+        category: "미국 빅테크",
         items: [
           { symbol: "AAPL", name: "Apple Inc.", type: "EQUITY" },
           { symbol: "MSFT", name: "Microsoft Corporation", type: "EQUITY" },
@@ -108,7 +128,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "Sectors",
+        category: "섹터 ETF",
         items: [
           { symbol: "XLK", name: "Technology Select Sector SPDR", type: "ETF" },
           { symbol: "XLF", name: "Financial Select Sector SPDR", type: "ETF" },
@@ -119,7 +139,7 @@ router.get("/tickers/popular", (_req, res) => {
         ],
       },
       {
-        category: "Crypto-linked",
+        category: "암호화폐 관련",
         items: [
           { symbol: "BITO", name: "ProShares Bitcoin Strategy ETF", type: "ETF" },
           { symbol: "COIN", name: "Coinbase Global Inc.", type: "EQUITY" },

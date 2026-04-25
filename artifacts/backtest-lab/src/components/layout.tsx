@@ -18,7 +18,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 href="/about"
                 className="transition-colors hover:text-foreground/80 text-foreground/60"
               >
-                About
+                소개
               </Link>
             </nav>
           </div>

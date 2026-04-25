@@ -45,9 +45,9 @@ export function PortfolioResults({ data }: PortfolioResultsProps) {
     <div className="space-y-8">
       <Card>
         <CardHeader>
-          <CardTitle>Portfolio Composition</CardTitle>
+          <CardTitle>포트폴리오 구성</CardTitle>
           <CardDescription>
-            Allocations used in this run. Weights are normalized to sum to 100%.
+            이번 백테스트에 사용한 비중입니다. 합계가 100%가 되도록 자동으로 보정됩니다.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { format, parseISO } from "date-fns";
+import { ko } from "date-fns/locale";
 import {
   LineChart,
   Line,
@@ -26,7 +27,11 @@ interface ResultsChartsProps {
 
 const formatPct = (val: number) => `${(val * 100).toFixed(2)}%`;
 const formatCurrency = (val: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(val);
+  new Intl.NumberFormat("ko-KR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(val);
+const formatDateShort = (val: string) =>
+  format(parseISO(val), "yy년 MM월", { locale: ko });
+const formatDateLong = (val: string) =>
+  format(parseISO(val), "yyyy년 M월 d일", { locale: ko });
 
 export function ResultsCharts({ data }: ResultsChartsProps) {
   const { results, bestPerformer, worstPerformer, correlations } = data;
@@ -86,8 +91,8 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
               <CardHeader className="pb-2 pt-4 pl-6">
                 <CardTitle className="text-lg flex items-center justify-between">
                   <span>{result.symbol}</span>
-                  {isBest && <Badge variant="default" className="bg-emerald-500 hover:bg-emerald-600">Best</Badge>}
-                  {isWorst && <Badge variant="destructive">Worst</Badge>}
+                  {isBest && <Badge variant="default" className="bg-emerald-500 hover:bg-emerald-600">최고</Badge>}
+                  {isWorst && <Badge variant="destructive">최저</Badge>}
                 </CardTitle>
                 <CardDescription className="truncate">{result.name}</CardDescription>
               </CardHeader>
@@ -99,7 +104,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
                   <span className={result.stats.totalReturn >= 0 ? "text-emerald-500" : "text-red-500"}>
                     {result.stats.totalReturn >= 0 ? "+" : ""}{formatPct(result.stats.totalReturn)}
                   </span>
-                  <span>Total</span>
+                  <span>총수익률</span>
                 </div>
               </CardContent>
             </Card>
@@ -109,8 +114,8 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Equity Curve</CardTitle>
-          <CardDescription>Normalized portfolio value over time</CardDescription>
+          <CardTitle>자산 가치 추이</CardTitle>
+          <CardDescription>동일 초기금액 기준으로 정규화한 평가금액의 변화</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[400px] w-full">
@@ -119,7 +124,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                 <XAxis 
                   dataKey="date" 
-                  tickFormatter={(val) => format(parseISO(val), "MMM yy")}
+                  tickFormatter={(val) => formatDateShort(val)}
                   minTickGap={50}
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -132,7 +137,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
                   tick={{ fontVariant: 'tabular-nums' }}
                 />
                 <Tooltip 
-                  labelFormatter={(val) => format(parseISO(val as string), "MMM d, yyyy")}
+                  labelFormatter={(val) => formatDateLong(val as string)}
                   formatter={(val: number, name: string) => {
                     const idx = parseInt(name.split('_')[1]);
                     return [formatCurrency(val), results[idx].symbol];
@@ -164,21 +169,21 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Performance Statistics</CardTitle>
+          <CardTitle>성과 통계</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Ticker</TableHead>
-                <TableHead className="text-right">Final Value</TableHead>
-                <TableHead className="text-right">Total Return</TableHead>
-                <TableHead className="text-right">CAGR</TableHead>
-                <TableHead className="text-right">Volatility</TableHead>
-                <TableHead className="text-right">Sharpe</TableHead>
-                <TableHead className="text-right">Max Drawdown</TableHead>
-                <TableHead className="text-right">Best Day</TableHead>
-                <TableHead className="text-right">Worst Day</TableHead>
+                <TableHead>종목</TableHead>
+                <TableHead className="text-right">최종 평가금액</TableHead>
+                <TableHead className="text-right">총수익률</TableHead>
+                <TableHead className="text-right">연평균 수익률</TableHead>
+                <TableHead className="text-right">변동성</TableHead>
+                <TableHead className="text-right">샤프 지수</TableHead>
+                <TableHead className="text-right">최대 낙폭</TableHead>
+                <TableHead className="text-right">최고 상승일</TableHead>
+                <TableHead className="text-right">최대 하락일</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -208,8 +213,8 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
       <div className="grid gap-8 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Drawdown</CardTitle>
-            <CardDescription>Percentage drop from peak</CardDescription>
+            <CardTitle>낙폭(Drawdown)</CardTitle>
+            <CardDescription>최고점 대비 하락 비율</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
@@ -218,7 +223,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis 
                     dataKey="date" 
-                    tickFormatter={(val) => format(parseISO(val), "MMM yy")}
+                    tickFormatter={(val) => formatDateShort(val)}
                     minTickGap={50}
                     stroke="hsl(var(--muted-foreground))"
                     fontSize={12}
@@ -230,7 +235,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
                     tick={{ fontVariant: 'tabular-nums' }}
                   />
                   <Tooltip 
-                    labelFormatter={(val) => format(parseISO(val as string), "MMM d, yyyy")}
+                    labelFormatter={(val) => formatDateLong(val as string)}
                     formatter={(val: number, name: string) => {
                       const idx = parseInt(name.split('_')[1]);
                       return [`${val.toFixed(2)}%`, results[idx].symbol];
@@ -256,7 +261,7 @@ export function ResultsCharts({ data }: ResultsChartsProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Yearly Returns</CardTitle>
+            <CardTitle>연도별 수익률</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
